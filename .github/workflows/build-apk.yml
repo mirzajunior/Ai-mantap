@@ -1,0 +1,83 @@
+name: Build MirzzAiCode APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              if echo "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+                printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+              else
+                printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+              fi
+              echo "Restored app/google-services.json from GitHub Secret."
+            else
+              echo "::error::Konfigurasi Firebase (app/google-services.json) tidak ada! Tambahkan secret bernama GOOGLE_SERVICES_JSON di GitHub Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          fi
+
+      - name: Restore debug keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          else
+            keytool -genkey -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK file
+        run: cp app/build/outputs/apk/debug/app-debug.apk MirzzAiCode.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MirzzAiCode-APK
+          path: MirzzAiCode.apk
+
+      - name: Publish APK to GitHub Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest MirzzAiCode.apk --clobber
+          else
+            gh release create latest MirzzAiCode.apk \
+              --title "MirzzAiCode Latest APK" \
+              --notes "APK MirzzAiCode hasil build otomatis via GitHub Actions."
+          fi

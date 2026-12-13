@@ -1,0 +1,6 @@
+{
+  "name": "MirzzAiCode",
+  "description": "MirzzAiCode: AI kreatif gratis tanpa API key dan tanpa langganan bergaya Claude untuk membuat animasi interaktif dan game langsung di layar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
