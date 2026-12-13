@@ -66,6 +66,10 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
+    if (clientId.isBlank()) {
+        onUnauthenticated()
+        return
+    }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -107,6 +111,10 @@ fun onGoogleSignInClicked(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
+        onAuthError("Konfigurasi Firebase tidak ditemukan (google-services.json / default_web_client_id belum terpasang saat build APK).")
+        return
+    }
+    if (clientId.isBlank()) {
         onAuthError("Konfigurasi Firebase tidak ditemukan (google-services.json / default_web_client_id belum terpasang saat build APK).")
         return
     }
