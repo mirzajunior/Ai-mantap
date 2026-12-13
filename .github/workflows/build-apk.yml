@@ -38,8 +38,7 @@ jobs:
               fi
               echo "Restored app/google-services.json from GitHub Secret."
             else
-              echo "::error::Konfigurasi Firebase (app/google-services.json) tidak ada! Tambahkan secret bernama GOOGLE_SERVICES_JSON di GitHub Settings -> Secrets and variables -> Actions."
-              exit 1
+              echo "::warning::GOOGLE_SERVICES_JSON tidak tersedia. Build debug akan dilanjutkan tanpa konfigurasi Firebase."
             fi
           fi
 
